@@ -29,8 +29,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - AI use: Same as M1. I used an AI assistant to ask for help, to get step-by-step guidance, and to have parts explained to me. I ran, tested and checked the code myself, and I am still learning how it works.
 
 ## M3 · Gameplay
-## M3 · Gameplay
--- Dates worked: Nov 22 to Nov 24, 2026 · Time spent: about 6 hours (2 hours a day for 3 days)
+- Dates worked: Nov 22 to Nov 24, 2026 · Time spent: about 6 hours (2 hours a day for 3 days)
 - Goal: Let a whole game be played: timed questions, answers checked by the server, scores and a leaderboard.
 - What I built: A question_started_at migration. PATCH /game-sessions/:code accepts current_position (only the next question). GET /game-sessions/:code/question never shows correct_index. POST /game-sessions/:code/answers checks the game is running, the caller is seated, the question is the current one and the choice is 0 to 3, then saves the answer and the score in one transaction. A pure pointsFor function in src/utils/points.js. GET /game-sessions/:code/leaderboard?limit=10 with shared ranks. A new "completed" rule for /results. A Postman folder "Play a whole game" (57 requests; the collection has 151 requests and 312 tests, 0 failed). I also added setCover to the question-set service, which M2 was missing.
 - Evidence: https://github.com/hazeloseo-ux/Bomb-Defuse-api/pull/6 · dfe693e · 4df8fb3 · 67d6ac7
@@ -42,6 +41,16 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - AI use: Same as M1 and M2. I used an AI assistant to ask for help, to get step-by-step guidance, and to have parts explained to me. I ran, tested and checked the code myself, and I am still learning how it works.
 
 ## M4 · Automated tests and server preparation
+- Dates worked: Nov 27 to Nov 29, 2026 · Time spent: about 6 hours (2 hours a day for 3 days)
+- Goal: Prepare the server for deployment (CORS, helmet, DATABASE_URL, start:render, render.yaml) and write automated tests with at least 60% line coverage.
+- What I built: On feature/deploy-prep: trust proxy, helmet, a CORS allow-list, env.js that connects with DATABASE_URL and SSL, the start:render script, and the two service names in render.yaml. On feature/tests: the Jest settings and scripts, a separate test database (`<DB_NAME>_test`), four unit test files (answer, auth and question services, and the scoring rule) and four HTTP test files with supertest (auth, users, question sets, game sessions), and "How to run the tests" in the README. Result: 96 tests in 10 suites, 85.81% of lines covered.
+- Evidence: https://github.com/hazeloseo-ux/Bomb-Defuse-api/pull/7 · https://github.com/hazeloseo-ux/Bomb-Defuse-api/pull/8 · fc442ea · 7fd3867 · a10cf4b · 88c3a61 · b952577
+- Problem I hit: My first run of the game-sessions HTTP tests failed 26 of 27 tests with 404, because the tests used /sessions but my routes are mounted at /game-sessions. Three auth tests also failed, because a 400 answer carries a details list that the test did not expect.
+- How I solved it: I read src/routes/index.js, which maps every URL, and changed one path constant in the test file. For the details list I changed toEqual to toMatchObject and checked the field name inside details.
+- Decision I made and why: My scoring rule differs from the module's example: a correct answer is 100 points plus a speed bonus of up to 50 over 30 seconds, and there is no "late means 0". The cost is that a slow correct answer still earns 100. I also replaced the "two correct choices" test with INVALID_CHOICE, because each of my questions has one correct_index. Every HTTP test makes its own accounts and sets, so tests do not depend on the seed data or on each other. The cost is that the tests take longer to run.
+- Changes to my design set: none.
+- What I would explain to a classmate: A unit test fakes everything a function talks to with jest.mock, so it runs without a database and checks one rule. An HTTP test sends a real request through every layer to a separate test database, so my own data is never touched. Coverage shows which lines ran, not that they are correct.
+- AI use: Same as M1 to M3. I used an AI assistant to write the first version of the test files from my service and route code, and to explain jest.mock and supertest. I ran every test, read the failures, and changed the demo password in tests/setup/helpers.js to my own. 
 
 ## M5 · API documentation and deployment
 
