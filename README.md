@@ -132,6 +132,27 @@ All seeded accounts share one demo password: `oseo2525`
 | 2099-0006 | mara | PLAYER |
 | 2099-0007 | second_host | HOST |
 
+## How to run the tests
+
+The tests use their own database, `<DB_NAME>_test`, which is rebuilt from the migrations and seed data
+at the start of every run. Your own data is never touched.
+
+1. Make sure PostgreSQL is running and `.env` has your DB_ keys (no `DATABASE_URL`).
+2. Install the packages: `npm install`
+3. Run all tests: `npm test`
+4. Run the tests with the coverage report: `npm run test:coverage`
+
+| Kind | Folder | What it checks |
+|---|---|---|
+| Unit tests (`jest.mock`) | `tests/unit/` | scoring, answering rules, login and register rules, question set rules |
+| HTTP tests (`supertest`) | `tests/api/` | each module through every layer: health, results, CORS, accounts, users, question sets, and a whole game (join, answers, leaderboard) |
+
+Current result: 96 tests passing in 10 suites, 85% of lines covered.
+
+### Scoring rule
+A wrong answer is worth 0. A correct answer is worth 100 points plus a speed bonus of up to 50 that
+shrinks to 0 over 30 seconds. A slow correct answer still earns the 100 base points.
+
 ## What "completed" means in my game
 
 A player completed the game when they answered every question of the game's

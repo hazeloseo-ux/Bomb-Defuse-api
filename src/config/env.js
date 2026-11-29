@@ -38,6 +38,11 @@ const db = hasUrl
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
     };
+    // Tests never touch your own data: they use <DB_NAME>_test.
+if (process.env.NODE_ENV === 'test') {
+  db.name = `${db.name}_test`;
+}
+
 
 module.exports = {
   nodeEnv: process.env.NODE_ENV || 'development',
