@@ -145,9 +145,9 @@ at the start of every run. Your own data is never touched.
 | Kind | Folder | What it checks |
 |---|---|---|
 | Unit tests (`jest.mock`) | `tests/unit/` | scoring, answering rules, login and register rules, question set rules |
-| HTTP tests (`supertest`) | `tests/api/` | each module through every layer: accounts, health, results, CORS |
+| HTTP tests (`supertest`) | `tests/api/` | each module through every layer: health, results, CORS, accounts, users, question sets, and a whole game (join, answers, leaderboard) |
 
-Current result: 43 tests passing, 64% of lines covered.
+Current result: 96 tests passing in 10 suites, 85% of lines covered.
 
 ### Scoring rule
 A wrong answer is worth 0. A correct answer is worth 100 points plus a speed bonus of up to 50 that
