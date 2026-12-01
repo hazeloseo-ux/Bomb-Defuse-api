@@ -1,25 +1,34 @@
-# Week 15 kit: starter OpenAPI document. The Hub Contract and account endpoints are written for you.
-# Replace every CHANGE_ME, then add one entry under paths for EVERY endpoint of your game
-# (the check needs at least 15 operations, each with a summary and its responses).
 openapi: 3.0.3
 info:
-  title: CHANGE_ME Your Game API
+  title: Bomb Defuse API
   version: 1.0.0
-  description: >
-    CHANGE_ME: one paragraph about your game. Implements Hub Contract v1.3. Every error answers { "error": { "code",
-    "message" } }.
+  description: 'Bomb Defuse is a timed multiple-choice game where players answer questions to earn tools and defuse
+    a bomb. Hosts build question sets and run games; players join with a six-digit code. Implements Hub Contract
+    v1.3. Every error answers { "error": { "code", "message" } }; validation errors also list details. An unexpected
+    server error answers 500 INTERNAL_ERROR.
 
 
-    Log in with POST /auth/login, then click Authorize and paste the token.
+    Log in with POST /auth/login, then click Authorize and paste the token.'
   contact:
-    name: CHANGE_ME your name (your GitHub username)
+    name: hazeloseo-ux
 servers:
-  - url: /api/v1
-    description: This server
+- url: /api/v1
+  description: This server
 tags:
-  - name: Hub Contract
-    description: The endpoints every game provides to the Library Game Hub
-  - name: Accounts
+- name: Hub Contract
+  description: The endpoints every game provides to the Library Game Hub
+- name: Accounts
+  description: Register, log in, and see your account
+- name: Users
+  description: Account management for admins
+- name: Question sets
+  description: Question sets owned by a host
+- name: Questions
+  description: Questions inside a set
+- name: Game sessions
+  description: Create and run games
+- name: Gameplay
+  description: Join, answer, and rank
 components:
   securitySchemes:
     bearerAuth:
@@ -32,63 +41,17 @@ components:
       in: header
       name: X-Hub-Key
       description: The key the Library Game Hub sends
-  responses:
-    BadRequest:
-      description: The request is malformed (a field, the URL or the JSON itself)
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-          example:
-            error:
-              code: VALIDATION_FAILED
-              message: title must be 3 to 150 characters long
-              details:
-                - field: title
-                  message: title must be 3 to 150 characters long
-    Unauthorized:
-      description: No login, or the token is not valid
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-          example:
-            error:
-              code: AUTH_REQUIRED
-              message: "Log in first: send the header Authorization: Bearer <token>."
-    Forbidden:
-      description: Logged in, but not allowed to do this
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-          example:
-            error:
-              code: FORBIDDEN
-              message: This question set belongs to another host.
-    NotFound:
-      description: That thing does not exist
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    Conflict:
-      description: Well formed and allowed, but it clashes with the current state
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
   schemas:
     Error:
       type: object
       required:
-        - error
+      - error
       properties:
         error:
           type: object
           required:
-            - code
-            - message
+          - code
+          - message
           properties:
             code:
               type: string
@@ -99,6 +62,9 @@ components:
               type: array
               items:
                 type: object
+                required:
+                - field
+                - message
                 properties:
                   field:
                     type: string
@@ -106,107 +72,585 @@ components:
                     type: string
     User:
       type: object
+      required:
+      - id
+      - school_id
+      - username
+      - full_name
+      - email
+      - role
+      - created_at
       properties:
-        user_id:
+        id:
           type: integer
-          example: 1
         school_id:
           type: string
-          example: 2099-0001
+        username:
+          type: string
         full_name:
           type: string
-          example: Maria Ong
         email:
           type: string
           format: email
         role:
           type: string
           enum:
-            - PLAYER
-            - HOST
-            - ADMIN
+          - PLAYER
+          - HOST
+          - ADMIN
+        created_at:
+          type: string
+          format: date-time
+    UserResponse:
+      type: object
+      required:
+      - user
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
     Meta:
       type: object
+      required:
+      - page
+      - limit
+      - total
+      - pages
       properties:
         page:
           type: integer
-          example: 1
         limit:
           type: integer
-          example: 10
         total:
           type: integer
-          example: 23
         pages:
           type: integer
-          example: 3
+    QuestionSet:
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - host_id
+      - created_at
+      - cover_url
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        host_id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        cover_url:
+          type: string
+          nullable: true
+          description: Path from the server root, not under /api/v1
+    QuestionSetDetail:
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - host_id
+      - created_at
+      - cover_url
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        host_id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        cover_url:
+          type: string
+          nullable: true
+          description: Path from the server root, not under /api/v1
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+          description: Only with include=questions
+    Question:
+      type: object
+      required:
+      - id
+      - question_set_id
+      - question_type
+      - question_text
+      - choices
+      - correct_index
+      properties:
+        id:
+          type: integer
+        question_set_id:
+          type: integer
+        question_type:
+          type: string
+          enum:
+          - TOOL
+          - CUT
+        question_text:
+          type: string
+        choices:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+          minItems: 4
+          maxItems: 4
+        correct_index:
+          type: integer
+          minimum: 0
+          maximum: 3
+    CurrentQuestion:
+      type: object
+      required:
+      - id
+      - position
+      - question_type
+      - question_text
+      - choices
+      - question_started_at
+      properties:
+        id:
+          type: integer
+        position:
+          type: integer
+        question_type:
+          type: string
+          enum:
+          - TOOL
+          - CUT
+        question_text:
+          type: string
+        choices:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+          minItems: 4
+          maxItems: 4
+        question_started_at:
+          type: string
+          format: date-time
+    GameSession:
+      type: object
+      required:
+      - code
+      - status
+      - question_set_id
+      - host_id
+      - time_limit_seconds
+      - started_at
+      - ended_at
+      - current_position
+      - question_started_at
+      - created_at
+      properties:
+        code:
+          type: string
+        status:
+          type: string
+          enum:
+          - WAITING
+          - IN_PROGRESS
+          - CLOSED
+        question_set_id:
+          type: integer
+        host_id:
+          type: integer
+        time_limit_seconds:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        current_position:
+          type: integer
+          nullable: true
+        question_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    Player:
+      type: object
+      required:
+      - player_id
+      - nickname
+      - score
+      - defuse_progress
+      - mistakes
+      - joined_at
+      properties:
+        player_id:
+          type: integer
+        nickname:
+          type: string
+        score:
+          type: integer
+        defuse_progress:
+          type: integer
+        mistakes:
+          type: integer
+        joined_at:
+          type: string
+          format: date-time
+    JoinResult:
+      type: object
+      required:
+      - player_id
+      - nickname
+      - score
+      - defuse_progress
+      - mistakes
+      - joined_at
+      - rejoined
+      - session
+      properties:
+        player_id:
+          type: integer
+        nickname:
+          type: string
+        score:
+          type: integer
+        defuse_progress:
+          type: integer
+        mistakes:
+          type: integer
+        joined_at:
+          type: string
+          format: date-time
+        rejoined:
+          type: boolean
+        session:
+          type: object
+          required:
+          - code
+          - status
+          properties:
+            code:
+              type: string
+            status:
+              type: string
+              enum:
+              - WAITING
+              - IN_PROGRESS
+              - CLOSED
+    AnswerResult:
+      type: object
+      required:
+      - correct
+      - points
+      - score
+      properties:
+        correct:
+          type: boolean
+        points:
+          type: integer
+        score:
+          type: integer
+    LeaderboardEntry:
+      type: object
+      required:
+      - rank
+      - player_id
+      - nickname
+      - score
+      properties:
+        rank:
+          type: integer
+        player_id:
+          type: integer
+        nickname:
+          type: string
+        score:
+          type: integer
+    Health:
+      type: object
+      required:
+      - status
+      - service
+      - version
+      - database
+      - uptime_seconds
+      - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+        service:
+          type: string
+        version:
+          type: string
+        database:
+          type: string
+          enum:
+          - up
+          - down
+        uptime_seconds:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+    GameInfo:
+      type: object
+      required:
+      - slug
+      - name
+      - team
+      - developer
+      - description
+      - min_players
+      - max_players
+      - version
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        team:
+          type: string
+        developer:
+          type: string
+        description:
+          type: string
+        min_players:
+          type: integer
+        max_players:
+          type: integer
+        version:
+          type: string
+    ResultPlayer:
+      type: object
+      required:
+      - school_id
+      - nickname
+      - score
+      - completed
+      - rank
+      properties:
+        school_id:
+          type: string
+        nickname:
+          type: string
+        score:
+          type: integer
+        completed:
+          type: boolean
+        rank:
+          type: integer
+          nullable: true
+          description: null when the player did not complete the game
+    PodiumEntry:
+      type: object
+      required:
+      - rank
+      - school_id
+      - nickname
+      - score
+      properties:
+        rank:
+          type: integer
+        school_id:
+          type: string
+        nickname:
+          type: string
+        score:
+          type: integer
+    FinishedGame:
+      type: object
+      required:
+      - session_code
+      - started_at
+      - ended_at
+      - players
+      - podium
+      properties:
+        session_code:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultPlayer'
+        podium:
+          type: array
+          items:
+            $ref: '#/components/schemas/PodiumEntry'
+    Results:
+      type: object
+      required:
+      - game
+      - developer
+      - generated_at
+      - results
+      properties:
+        game:
+          type: string
+        developer:
+          type: string
+        generated_at:
+          type: string
+          format: date-time
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinishedGame'
 paths:
   /health:
     get:
       tags:
-        - Hub Contract
+      - Hub Contract
       summary: Is the API up, and can it reach the database?
       responses:
-        "200":
+        '200':
           description: Up
           content:
             application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
               example:
                 status: ok
-                service: aklat-arena-api
-                version: 1.4.0
+                service: bomb-defuse-api
+                version: 1.0.0
                 database: up
                 uptime_seconds: 42
-                timestamp: 2026-11-25T02:00:00.000Z
-        "503":
+                timestamp: '2026-12-01T02:00:00.000Z'
+        '503':
           description: The database cannot be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: degraded
+                service: bomb-defuse-api
+                version: 1.0.0
+                database: down
+                uptime_seconds: 42
+                timestamp: '2026-12-01T02:00:00.000Z'
   /game-info:
     get:
       tags:
-        - Hub Contract
+      - Hub Contract
       summary: What the Hub shows about this game
       responses:
-        "200":
+        '200':
           description: The game card
           content:
             application/json:
+              schema:
+                $ref: '#/components/schemas/GameInfo'
               example:
-                slug: your-game-slug
-                name: Your Game
-                team: Your group (3-1)
-                developer: your-github-username
-                description: One sentence.
-                min_players: 2
-                max_players: 60
+                slug: bomb-defuse
+                name: Bomb Defuse
+                team: Team 9 - BSSC 3-01
+                developer: hazeloseo-ux
+                description: A timed multiple-choice game where players answer questions to earn tools and defuse
+                  a bomb.
+                min_players: 1
+                max_players: 30
                 version: 1.0.0
   /results:
     get:
       tags:
-        - Hub Contract
-      summary: Finished games, every player, and the podium (rule 7)
+      - Hub Contract
+      summary: Finished games, every player, and the podium
       security:
-        - hubKey: []
+      - hubKey: []
       parameters:
-        - name: since
-          in: query
-          description: Only games that ended after this date and time
-          schema:
-            type: string
-            format: date-time
+      - name: since
+        in: query
+        required: false
+        description: Only games that ended after this date and time
+        schema:
+          type: string
+          format: date-time
       responses:
-        "200":
-          description: The finished games
-          oldest first: null
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          description: The X-Hub-Key header is missing or wrong
+        '200':
+          description: Closed games, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+              example:
+                game: bomb-defuse
+                developer: hazeloseo-ux
+                generated_at: '2026-12-01T02:00:00.000Z'
+                results:
+                - session_code: '123456'
+                  started_at: '2026-12-01T02:00:00.000Z'
+                  ended_at: '2026-12-01T02:00:00.000Z'
+                  players:
+                  - school_id: 2099-3001
+                    nickname: Nina
+                    score: 140
+                    completed: true
+                    rank: 1
+                  podium:
+                  - rank: 1
+                    school_id: 2099-3001
+                    nickname: Nina
+                    score: 140
+        '400':
+          description: INVALID_SINCE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INVALID_SINCE:
+                  value:
+                    error:
+                      code: INVALID_SINCE
+                      message: since must be a date and time, for example 2026-10-20T00:00:00Z.
+        '401':
+          description: HUB_KEY_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                HUB_KEY_REQUIRED:
+                  value:
+                    error:
+                      code: HUB_KEY_REQUIRED
+                      message: Send the library key in the X-Hub-Key header.
   /auth/register:
     post:
       tags:
-        - Accounts
+      - Accounts
       summary: Create a PLAYER account
-      description: A role in the body is ignored. Admins promote hosts with PATCH /users/{id}/role.
+      description: A role in the body is ignored. An admin promotes hosts with PATCH /users/{id}/role. INVALID_TOKEN
+        only happens if a bad Authorization header is sent.
       requestBody:
         required: true
         content:
@@ -214,49 +658,103 @@ paths:
             schema:
               type: object
               required:
-                - school_id
-                - full_name
-                - email
-                - password
+              - school_id
+              - full_name
+              - email
+              - password
               properties:
                 school_id:
                   type: string
                   pattern: ^\d{4}-\d{4}$
-                  example: 2099-3001
                 full_name:
                   type: string
-                  minLength: 2
+                  minLength: 1
                   maxLength: 100
-                  example: Nina Cruz
                 email:
                   type: string
                   format: email
-                  example: nina@aklatarena.test
+                  maxLength: 255
                 password:
                   type: string
                   minLength: 8
                   maxLength: 72
                   description: At least one letter and one number
-                  example: Libro-2026
+            example:
+              school_id: 2099-3001
+              full_name: Nina Cruz
+              email: nina@example.com
+              password: Libro-2026
       responses:
-        "201":
+        '201':
           description: Created
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  user:
-                    $ref: "#/components/schemas/User"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "409":
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                user:
+                  id: 2
+                  school_id: 2099-3001
+                  username: 2099-3001
+                  full_name: Nina Cruz
+                  email: nina@example.com
+                  role: PLAYER
+                  created_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: school_id must look like 2024-0001
+                      details:
+                      - field: school_id
+                        message: school_id must look like 2024-0001
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '409':
           description: SCHOOL_ID_TAKEN or EMAIL_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SCHOOL_ID_TAKEN:
+                  value:
+                    error:
+                      code: SCHOOL_ID_TAKEN
+                      message: That school ID already has an account.
+                EMAIL_TAKEN:
+                  value:
+                    error:
+                      code: EMAIL_TAKEN
+                      message: That email already has an account.
   /auth/login:
     post:
       tags:
-        - Accounts
+      - Accounts
       summary: School ID and password in, a token out
+      description: An unknown school ID and a wrong password give the same answer.
       requestBody:
         required: true
         content:
@@ -264,51 +762,2469 @@ paths:
             schema:
               type: object
               required:
-                - school_id
-                - password
+              - school_id
+              - password
               properties:
                 school_id:
                   type: string
-                  example: 2099-0001
+                  minLength: 1
                 password:
                   type: string
-                  example: Aklat-Demo-2026
+                  minLength: 1
+            example:
+              school_id: 2099-0001
+              password: your-password
       responses:
-        "200":
+        '200':
           description: Logged in
-          content:
-            application/json:
-              example:
-                token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.sig
-                token_type: Bearer
-                expires_in: 1h
-                user:
-                  user_id: 1
-                  school_id: 2099-0001
-                  full_name: Maria Ong
-                  email: maria.ong@aklatarena.test
-                  role: HOST
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          description: INVALID_CREDENTIALS
-          the same answer for an unknown school ID and a wrong password: null
-  /auth/me:
-    get:
-      tags:
-        - Accounts
-      summary: The account of the token
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: The account
           content:
             application/json:
               schema:
                 type: object
+                required:
+                - token
+                - token_type
+                - expires_in
+                - user
                 properties:
+                  token:
+                    type: string
+                  token_type:
+                    type: string
+                  expires_in:
+                    type: integer
+                    description: Seconds
                   user:
-                    $ref: "#/components/schemas/User"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
+                    $ref: '#/components/schemas/User'
+              example:
+                token: eyJhbGciOiJIUzI1NiJ9.payload.signature
+                token_type: Bearer
+                expires_in: 3600
+                user:
+                  id: 1
+                  school_id: 2099-0001
+                  username: 2099-0001
+                  full_name: Maria Ong
+                  email: maria.ong@example.com
+                  role: HOST
+                  created_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: password is required
+                      details:
+                      - field: password
+                        message: password is required
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: INVALID_CREDENTIALS or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: School ID or password is wrong.
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+  /auth/me:
+    get:
+      tags:
+      - Accounts
+      summary: The account of the token
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                user:
+                  id: 1
+                  school_id: 2099-0001
+                  username: 2099-0001
+                  full_name: Maria Ong
+                  email: maria.ong@example.com
+                  role: HOST
+                  created_at: '2026-12-01T02:00:00.000Z'
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+  /users:
+    get:
+      tags:
+      - Users
+      summary: List every account (ADMIN)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: All accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - users
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+              example:
+                users:
+                - id: 1
+                  school_id: 2099-0001
+                  username: 2099-0001
+                  full_name: Maria Ong
+                  email: maria.ong@example.com
+                  role: HOST
+                  created_at: '2026-12-01T02:00:00.000Z'
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not ADMIN'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not ADMIN
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: ADMIN.'
+  /users/{id}/role:
+    patch:
+      tags:
+      - Users
+      summary: Change the role of an account (ADMIN)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Account id
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                  - PLAYER
+                  - HOST
+                  - ADMIN
+            example:
+              role: HOST
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                user:
+                  id: 1
+                  school_id: 2099-0001
+                  username: 2099-0001
+                  full_name: Maria Ong
+                  email: maria.ong@example.com
+                  role: HOST
+                  created_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: 'role must be one of: PLAYER, HOST, ADMIN'
+                      details:
+                      - field: role
+                        message: 'role must be one of: PLAYER, HOST, ADMIN'
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not ADMIN'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not ADMIN
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: ADMIN.'
+        '404':
+          description: USER_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                USER_NOT_FOUND:
+                  value:
+                    error:
+                      code: USER_NOT_FOUND
+                      message: No account with that id.
+        '409':
+          description: CANNOT_CHANGE_OWN_ROLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                CANNOT_CHANGE_OWN_ROLE:
+                  value:
+                    error:
+                      code: CANNOT_CHANGE_OWN_ROLE
+                      message: An admin cannot change their own role.
+  /question-sets:
+    get:
+      tags:
+      - Question sets
+      summary: List my question sets (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        description: Rows per page
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+      - name: q
+        in: query
+        required: false
+        description: Search word in the title
+        schema:
+          type: string
+          maxLength: 100
+      - name: sort
+        in: query
+        required: false
+        description: Column to sort by
+        schema:
+          type: string
+          enum:
+          - title
+          - created_at
+          - question_set_id
+          default: question_set_id
+      - name: order
+        in: query
+        required: false
+        description: Sort direction
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: asc
+      responses:
+        '200':
+          description: One page of your sets
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/QuestionSet'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+              example:
+                data:
+                - id: 1
+                  title: Science Basics
+                  description: Warm-up questions
+                  host_id: 1
+                  created_at: '2026-12-01T02:00:00.000Z'
+                  cover_url: null
+                meta:
+                  page: 1
+                  limit: 10
+                  total: 1
+                  pages: 1
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: limit must be 1 to 50
+                      details:
+                      - field: limit
+                        message: limit must be 1 to 50
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+    post:
+      tags:
+      - Question sets
+      summary: Create a question set (HOST)
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              properties:
+                title:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+            example:
+              title: Science Basics
+              description: Warm-up questions
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionSet'
+              example:
+                id: 1
+                title: Science Basics
+                description: Warm-up questions
+                host_id: 1
+                created_at: '2026-12-01T02:00:00.000Z'
+                cover_url: null
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: title must be 3 to 100 characters long
+                      details:
+                      - field: title
+                        message: title must be 3 to 100 characters long
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+  /question-sets/{id}:
+    get:
+      tags:
+      - Question sets
+      summary: Get one of my question sets (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      - name: include
+        in: query
+        required: false
+        description: Also return the questions
+        schema:
+          type: string
+          enum:
+          - questions
+      responses:
+        '200':
+          description: The set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionSetDetail'
+              example:
+                id: 1
+                title: Science Basics
+                description: Warm-up questions
+                host_id: 1
+                created_at: '2026-12-01T02:00:00.000Z'
+                cover_url: null
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: 'include must be: questions'
+                      details:
+                      - field: include
+                        message: 'include must be: questions'
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+    patch:
+      tags:
+      - Question sets
+      summary: Change the title or description (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+            example:
+              title: Science Basics 2
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionSet'
+              example:
+                id: 1
+                title: Science Basics
+                description: Warm-up questions
+                host_id: 1
+                created_at: '2026-12-01T02:00:00.000Z'
+                cover_url: null
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: 'send at least one field to change: title or description'
+                      details:
+                      - field: body
+                        message: 'send at least one field to change: title or description'
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+    delete:
+      tags:
+      - Question sets
+      summary: Delete a question set (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      responses:
+        '204':
+          description: Deleted, no body
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: id must be a positive whole number
+                      details:
+                      - field: id
+                        message: id must be a positive whole number
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+        '409':
+          description: QUESTION_SET_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_IN_USE:
+                  value:
+                    error:
+                      code: QUESTION_SET_IN_USE
+                      message: This question set was used in a game and cannot be deleted.
+  /question-sets/{id}/cover:
+    put:
+      tags:
+      - Question sets
+      summary: Upload or replace the cover picture (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - cover
+              properties:
+                cover:
+                  type: string
+                  format: binary
+                  description: One PNG or JPEG, at most 1 MB
+      responses:
+        '200':
+          description: The set with its new cover_url
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionSet'
+              example:
+                id: 1
+                title: Science Basics
+                description: Warm-up questions
+                host_id: 1
+                created_at: '2026-12-01T02:00:00.000Z'
+                cover_url: /uploads/covers/set-1-example.png
+        '400':
+          description: VALIDATION_FAILED or INVALID_FILE_TYPE or INVALID_UPLOAD or COVER_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: id must be a positive whole number
+                      details:
+                      - field: id
+                        message: id must be a positive whole number
+                INVALID_FILE_TYPE:
+                  value:
+                    error:
+                      code: INVALID_FILE_TYPE
+                      message: cover must be a PNG or JPEG picture
+                INVALID_UPLOAD:
+                  value:
+                    error:
+                      code: INVALID_UPLOAD
+                      message: send one picture in the form field "cover"
+                COVER_REQUIRED:
+                  value:
+                    error:
+                      code: COVER_REQUIRED
+                      message: send one picture in the form field "cover"
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+        '413':
+          description: FILE_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                FILE_TOO_LARGE:
+                  value:
+                    error:
+                      code: FILE_TOO_LARGE
+                      message: cover must be at most 1 MB
+  /question-sets/{id}/questions:
+    get:
+      tags:
+      - Questions
+      summary: List the questions of my set (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        description: Rows per page
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+      responses:
+        '200':
+          description: One page, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Question'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+              example:
+                data:
+                - id: 1
+                  question_set_id: 1
+                  question_type: TOOL
+                  question_text: Which planet is known as the Red Planet?
+                  choices:
+                  - Venus
+                  - Mars
+                  - Jupiter
+                  - Mercury
+                  correct_index: 1
+                meta:
+                  page: 1
+                  limit: 10
+                  total: 1
+                  pages: 1
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: limit must be 1 to 50
+                      details:
+                      - field: limit
+                        message: limit must be 1 to 50
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+    post:
+      tags:
+      - Questions
+      summary: Add a question to my set (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question_type
+              - question_text
+              - choices
+              - correct_index
+              properties:
+                question_type:
+                  type: string
+                  enum:
+                  - TOOL
+                  - CUT
+                question_text:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                choices:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 255
+                  minItems: 4
+                  maxItems: 4
+                correct_index:
+                  type: integer
+                  minimum: 0
+                  maximum: 3
+            example:
+              question_type: TOOL
+              question_text: Which planet is known as the Red Planet?
+              choices:
+              - Venus
+              - Mars
+              - Jupiter
+              - Mercury
+              correct_index: 1
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+              example:
+                id: 1
+                question_set_id: 1
+                question_type: TOOL
+                question_text: Which planet is known as the Red Planet?
+                choices:
+                - Venus
+                - Mars
+                - Jupiter
+                - Mercury
+                correct_index: 1
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: choices must be a list of exactly 4 texts
+                      details:
+                      - field: choices
+                        message: choices must be a list of exactly 4 texts
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+        '409':
+          description: QUESTION_SET_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_IN_USE:
+                  value:
+                    error:
+                      code: QUESTION_SET_IN_USE
+                      message: A game already uses this set, so its questions cannot change.
+  /question-sets/{id}/questions/{questionId}:
+    patch:
+      tags:
+      - Questions
+      summary: Change a question (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      - name: questionId
+        in: path
+        required: true
+        description: Question id (must belong to this set)
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                question_type:
+                  type: string
+                  enum:
+                  - TOOL
+                  - CUT
+                question_text:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                choices:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 255
+                  minItems: 4
+                  maxItems: 4
+                correct_index:
+                  type: integer
+                  minimum: 0
+                  maximum: 3
+            example:
+              correct_index: 1
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+              example:
+                id: 1
+                question_set_id: 1
+                question_type: TOOL
+                question_text: Which planet is known as the Red Planet?
+                choices:
+                - Venus
+                - Mars
+                - Jupiter
+                - Mercury
+                correct_index: 1
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: correct_index must be one whole number from 0 to 3
+                      details:
+                      - field: correct_index
+                        message: correct_index must be one whole number from 0 to 3
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND or QUESTION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+                QUESTION_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_NOT_FOUND
+                      message: Set 1 has no question with the id 99.
+        '409':
+          description: QUESTION_SET_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_IN_USE:
+                  value:
+                    error:
+                      code: QUESTION_SET_IN_USE
+                      message: A game already uses this set, so its questions cannot change.
+    delete:
+      tags:
+      - Questions
+      summary: Delete a question (HOST)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Question set id
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      - name: questionId
+        in: path
+        required: true
+        description: Question id (must belong to this set)
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      responses:
+        '204':
+          description: Deleted, no body
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: questionId must be a positive whole number
+                      details:
+                      - field: questionId
+                        message: questionId must be a positive whole number
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND or QUESTION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+                QUESTION_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_NOT_FOUND
+                      message: Set 1 has no question with the id 99.
+        '409':
+          description: QUESTION_SET_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_IN_USE:
+                  value:
+                    error:
+                      code: QUESTION_SET_IN_USE
+                      message: A game already uses this set, so its questions cannot change.
+  /game-sessions:
+    get:
+      tags:
+      - Game sessions
+      summary: List the games I host (HOST)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GameSession'
+              example:
+              - code: '123456'
+                status: WAITING
+                question_set_id: 1
+                host_id: 1
+                time_limit_seconds: 300
+                started_at: null
+                ended_at: null
+                current_position: null
+                question_started_at: null
+                created_at: '2026-12-01T02:00:00.000Z'
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+    post:
+      tags:
+      - Game sessions
+      summary: Create a game from my question set (HOST)
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question_set_id
+              properties:
+                question_set_id:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                time_limit_seconds:
+                  type: integer
+                  minimum: 30
+                  maximum: 3600
+                  default: 300
+            example:
+              question_set_id: 1
+              time_limit_seconds: 300
+      responses:
+        '201':
+          description: Created, status WAITING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSession'
+              example:
+                code: '123456'
+                status: WAITING
+                question_set_id: 1
+                host_id: 1
+                time_limit_seconds: 300
+                started_at: null
+                ended_at: null
+                current_position: null
+                question_started_at: null
+                created_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: time_limit_seconds must be a whole number from 30 to 3600
+                      details:
+                      - field: time_limit_seconds
+                        message: time_limit_seconds must be a whole number from 30 to 3600
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the question set belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the question set belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This question set belongs to another host.
+        '404':
+          description: QUESTION_SET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                QUESTION_SET_NOT_FOUND:
+                  value:
+                    error:
+                      code: QUESTION_SET_NOT_FOUND
+                      message: No question set has the id 99.
+        '409':
+          description: CODE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                CODE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: CODE_UNAVAILABLE
+                      message: Could not make a join code. Please try again.
+  /game-sessions/{code}:
+    get:
+      tags:
+      - Game sessions
+      summary: Get a game by its join code
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: 'Join code: six digits, not starting with 0'
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+          example: '123456'
+      responses:
+        '200':
+          description: The game
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSession'
+              example:
+                code: '123456'
+                status: WAITING
+                question_set_id: 1
+                host_id: 1
+                time_limit_seconds: 300
+                started_at: null
+                ended_at: null
+                current_position: null
+                question_started_at: null
+                created_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: the join code must be six digits and not start with 0
+                      details:
+                      - field: code
+                        message: the join code must be six digits and not start with 0
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_FOUND:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: No game has the code 123456.
+    patch:
+      tags:
+      - Game sessions
+      summary: Change the status or move to the next question (HOST)
+      description: 'Send exactly one field. Allowed changes: WAITING to IN_PROGRESS or CLOSED, and IN_PROGRESS to
+        CLOSED. current_position must be the next position.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: 'Join code: six digits, not starting with 0'
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+          example: '123456'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              maxProperties: 1
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - IN_PROGRESS
+                  - CLOSED
+                current_position:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+            examples:
+              start:
+                summary: Start the game
+                value:
+                  status: IN_PROGRESS
+              next:
+                summary: Next question
+                value:
+                  current_position: 2
+              close:
+                summary: Close the game
+                value:
+                  status: CLOSED
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSession'
+              example:
+                code: '123456'
+                status: IN_PROGRESS
+                question_set_id: 1
+                host_id: 1
+                time_limit_seconds: 300
+                started_at: '2026-12-01T02:00:00.000Z'
+                ended_at: null
+                current_position: 1
+                question_started_at: '2026-12-01T02:00:00.000Z'
+                created_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: send either status or current_position, not both and not neither
+                      details:
+                      - field: body
+                        message: send either status or current_position, not both and not neither
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account is not HOST, or the game belongs to another host'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                case1:
+                  summary: the account is not HOST
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: 'Only these roles may do this: HOST.'
+                case2:
+                  summary: the game belongs to another host
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This game belongs to another host.
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_FOUND:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: No game has the code 123456.
+        '409':
+          description: INVALID_STATUS_CHANGE or SESSION_NOT_RUNNING or NO_MORE_QUESTIONS or NOT_NEXT_QUESTION
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INVALID_STATUS_CHANGE:
+                  value:
+                    error:
+                      code: INVALID_STATUS_CHANGE
+                      message: A game that is CLOSED cannot become IN_PROGRESS.
+                SESSION_NOT_RUNNING:
+                  value:
+                    error:
+                      code: SESSION_NOT_RUNNING
+                      message: Only a game that is IN_PROGRESS can move to another question.
+                NO_MORE_QUESTIONS:
+                  value:
+                    error:
+                      code: NO_MORE_QUESTIONS
+                      message: Question 5 was the last one.
+                NOT_NEXT_QUESTION:
+                  value:
+                    error:
+                      code: NOT_NEXT_QUESTION
+                      message: The next question is 2.
+  /game-sessions/{code}/players:
+    post:
+      tags:
+      - Gameplay
+      summary: Join a game, or get my seat back
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: 'Join code: six digits, not starting with 0'
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+          example: '123456'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - nickname
+              properties:
+                nickname:
+                  type: string
+                  minLength: 2
+                  maxLength: 50
+            example:
+              nickname: Nina
+      responses:
+        '200':
+          description: 'Rejoined: same seat, same score'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinResult'
+              example:
+                player_id: 1
+                nickname: Nina
+                score: 0
+                defuse_progress: 0
+                mistakes: 0
+                joined_at: '2026-12-01T02:00:00.000Z'
+                rejoined: true
+                session:
+                  code: '123456'
+                  status: WAITING
+        '201':
+          description: New seat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinResult'
+              example:
+                player_id: 1
+                nickname: Nina
+                score: 0
+                defuse_progress: 0
+                mistakes: 0
+                joined_at: '2026-12-01T02:00:00.000Z'
+                rejoined: false
+                session:
+                  code: '123456'
+                  status: WAITING
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: nickname must be 2 to 50 characters long
+                      details:
+                      - field: nickname
+                        message: nickname must be 2 to 50 characters long
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_FOUND:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: No game has the code 123456.
+        '409':
+          description: ALREADY_IN_GAME or SESSION_ENDED or SESSION_NOT_JOINABLE or NICKNAME_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ALREADY_IN_GAME:
+                  value:
+                    error:
+                      code: ALREADY_IN_GAME
+                      message: You are still playing another game. Finish it first.
+                SESSION_ENDED:
+                  value:
+                    error:
+                      code: SESSION_ENDED
+                      message: This game has ended.
+                SESSION_NOT_JOINABLE:
+                  value:
+                    error:
+                      code: SESSION_NOT_JOINABLE
+                      message: This game has already started.
+                NICKNAME_TAKEN:
+                  value:
+                    error:
+                      code: NICKNAME_TAKEN
+                      message: That nickname is already used in this game.
+    get:
+      tags:
+      - Gameplay
+      summary: List the players of a game
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: 'Join code: six digits, not starting with 0'
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+          example: '123456'
+      responses:
+        '200':
+          description: Highest score first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Player'
+              example:
+              - player_id: 1
+                nickname: Nina
+                score: 0
+                defuse_progress: 0
+                mistakes: 0
+                joined_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: the join code must be six digits and not start with 0
+                      details:
+                      - field: code
+                        message: the join code must be six digits and not start with 0
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_FOUND:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: No game has the code 123456.
+  /game-sessions/{code}/question:
+    get:
+      tags:
+      - Gameplay
+      summary: The current question (without the correct answer)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: 'Join code: six digits, not starting with 0'
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+          example: '123456'
+      responses:
+        '200':
+          description: The current question
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentQuestion'
+              example:
+                id: 1
+                position: 1
+                question_type: TOOL
+                question_text: Which planet is known as the Red Planet?
+                choices:
+                - Venus
+                - Mars
+                - Jupiter
+                - Mercury
+                question_started_at: '2026-12-01T02:00:00.000Z'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: the join code must be six digits and not start with 0
+                      details:
+                      - field: code
+                        message: the join code must be six digits and not start with 0
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_FOUND:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: No game has the code 123456.
+        '409':
+          description: SESSION_NOT_RUNNING or NO_CURRENT_QUESTION
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_RUNNING:
+                  value:
+                    error:
+                      code: SESSION_NOT_RUNNING
+                      message: This game is not running, so it has no current question.
+                NO_CURRENT_QUESTION:
+                  value:
+                    error:
+                      code: NO_CURRENT_QUESTION
+                      message: This game has no question at position 1.
+  /game-sessions/{code}/answers:
+    post:
+      tags:
+      - Gameplay
+      summary: Answer the current question
+      description: 'Checked in order: the game is running, you are seated, it is the current question, the choice
+        is 0 to 3. A correct answer earns 100 points plus a speed bonus of up to 50.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: 'Join code: six digits, not starting with 0'
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+          example: '123456'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question_id
+              - choice_index
+              properties:
+                question_id:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                choice_index:
+                  type: integer
+                  minimum: 0
+                  maximum: 3
+            example:
+              question_id: 1
+              choice_index: 1
+      responses:
+        '201':
+          description: Answer saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnswerResult'
+              example:
+                correct: true
+                points: 140
+                score: 140
+        '400':
+          description: VALIDATION_FAILED or INVALID_JSON or INVALID_CHOICE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: question_id is required
+                      details:
+                      - field: question_id
+                        message: question_id is required
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: The request body is not valid JSON.
+                INVALID_CHOICE:
+                  value:
+                    error:
+                      code: INVALID_CHOICE
+                      message: choice_index must be 0, 1, 2 or 3.
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '403':
+          description: 'FORBIDDEN: the account has no seat in this game'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: You are not seated in this game.
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_FOUND:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: No game has the code 123456.
+        '409':
+          description: SESSION_NOT_RUNNING or NOT_CURRENT_QUESTION or ALREADY_ANSWERED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_RUNNING:
+                  value:
+                    error:
+                      code: SESSION_NOT_RUNNING
+                      message: This game is not running, so nobody can answer.
+                NOT_CURRENT_QUESTION:
+                  value:
+                    error:
+                      code: NOT_CURRENT_QUESTION
+                      message: That is not the current question.
+                ALREADY_ANSWERED:
+                  value:
+                    error:
+                      code: ALREADY_ANSWERED
+                      message: You already answered this question.
+  /game-sessions/{code}/leaderboard:
+    get:
+      tags:
+      - Gameplay
+      summary: Top players of a game
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: 'Join code: six digits, not starting with 0'
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+          example: '123456'
+      - name: limit
+        in: query
+        required: false
+        description: How many players to show
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+      responses:
+        '200':
+          description: Highest score first; equal scores share a rank
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaderboardEntry'
+              example:
+              - rank: 1
+                player_id: 1
+                nickname: Nina
+                score: 140
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    error:
+                      code: VALIDATION_FAILED
+                      message: limit must be a whole number from 1 to 100
+                      details:
+                      - field: limit
+                        message: limit must be a whole number from 1 to 100
+        '401':
+          description: AUTH_REQUIRED or INVALID_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: 'Log in first: send the header Authorization: Bearer <token>.'
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: This token is not valid. Log in again.
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SESSION_NOT_FOUND:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: No game has the code 123456.
