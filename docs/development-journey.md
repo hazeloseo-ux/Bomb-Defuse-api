@@ -53,17 +53,17 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - AI use: Same as M1 to M3. I used an AI assistant to write the first version of the test files from my service and route code, and to explain jest.mock and supertest. I ran every test, read the failures, and changed the demo password in tests/setup/helpers.js to my own. 
 
 ## M5 · API documentation and deployment
-## M5 · API documentation and deployment
-- Dates worked: [petsa, halimbawa Nov 30 to Dec 2, 2026] · Time spent: about [oras mo] hours
+- Dates worked: Nov 30 to Dec 2, 2026 · Time spent: about 2 hours a day
 - Goal: Document every endpoint with OpenAPI and Swagger UI, and put the API live on Render.
-- What I built: On feature/api-docs: the docs routes mounted before currentUser in src/routes/index.js, src/docs/openapi.yaml describing 27 operations (accounts, users, game sessions, question sets and the Hub endpoints) with schemas, parameters, request examples and error responses, the Swagger page named after my own game, and the OpenAPI tests switched on. On feature/deploy: the live API address, the check badge, the docs link and the "Deploying to Render" guide in the README. Live API: https://bomb-defuse-hazeloseo.onrender.com/api/v1
-- Evidence: https://github.com/hazeloseo-ux/Bomb-Defuse-api/pull/9 · [link ng PR ng feature/deploy] · 4674277 · 03ee0bc · e51f6d2 · 532cf87 · ffc20ee
-- Problem I hit: [isang totoong problema, halimbawa sa Swagger UI, sa Authorize, o sa pag-deploy sa Render]
-- How I solved it: [ano ang sinubukan mo, ano ang gumana, saan mo nakita ang sagot]
-- Decision I made and why: [isang desisyon na ikaw ang gumawa at ang kapalit nito, halimbawa kung paano mo isinulat ang mga error response]
-- Changes to my design set: none
-- What I would explain to a classmate: [isang ideya mula sa Learn box ng M5, sa sarili mong salita, halimbawa kung bakit may components ang OpenAPI o kung bakit natutulog ang Render free plan]
-- AI use: I used an AI assistant to help write the first version of openapi.yaml from my routes, validators and services, and to explain Swagger UI. I tried every operation in Swagger UI myself and corrected what differed."
+- What I built: src/docs/openapi.yaml with 27 operations, schemas that match what the API really sends, and a request example and every error response for each route. The docs routes are mounted before currentUser, so /api/v1/docs/ and /api/v1/openapi.json work without a token. I switched on tests/api/docs.api.test.js (99 tests in 11 suites). I deployed to Render with the Blueprint in render.yaml, and added the Live API line, the check badge, a link to /docs/ and a "Deploying to Render" section to the README.
+- Evidence: https://github.com/hazeloseo-ux/Bomb-Defuse-api/pull/9 · https://github.com/hazeloseo-ux/Bomb-Defuse-api/pull/10 · 4674277 · 03ee0bc · e51f6d2 · 532cf87 · ffc20ee
+- Problem I hit: When I first tested my API, I used a URL with an extra /docs (…/api/v1/docs/auth/login) in Postman, so the request never reached the login endpoint. In Swagger UI, my first Authorize attempt also failed, because I typed the word "token" in the box instead of the real token.
+- How I solved it: I learned that /docs is only the Swagger page and the API itself lives under /api/v1, so I removed it from the URL. For Authorize, I logged in, copied only the long text that starts with eyJ (no quotes and no word Bearer), pasted it, and GET /auth/me answered 200.
+- Decision I made and why: I mounted the docs routes before currentUser, so anyone can read /api/v1/docs/ and /api/v1/openapi.json without a token. The cost is that my endpoint list is public. I also kept the four secret values (HUB_API_KEY, CORS_ORIGINS, ADMIN_SCHOOL_ID, ADMIN_PASSWORD) in the Render dashboard, never in the repository. The cost is that I must keep them in my own notes.
+- Changes to my design set: none.
+- What I would explain to a classmate: OpenAPI has a components section, so I write a schema or an error response once and reuse it with $ref instead of repeating it in 27 operations. Swagger UI is made from the same file, so the documentation and the Try it out page come from one source. On Render's free plan the service sleeps after 15 minutes and the database expires after 30 days.
+- AI use: Same as M1 to M4. I used an AI assistant to help me write the OpenAPI document and to guide me through the Swagger and Render steps. I tested the endpoints myself and checked that the document matches the real responses.
+
 ## M6 · The SE1 portfolio and the release
 
 ## M7 · The Test Report
