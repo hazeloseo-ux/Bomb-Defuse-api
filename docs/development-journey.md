@@ -53,7 +53,17 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - AI use: Same as M1 to M3. I used an AI assistant to write the first version of the test files from my service and route code, and to explain jest.mock and supertest. I ran every test, read the failures, and changed the demo password in tests/setup/helpers.js to my own. 
 
 ## M5 · API documentation and deployment
-
+## M5 · API documentation and deployment
+- Dates worked: [petsa, halimbawa Nov 30 to Dec 2, 2026] · Time spent: about [oras mo] hours
+- Goal: Document every endpoint with OpenAPI and Swagger UI, and put the API live on Render.
+- What I built: On feature/api-docs: the docs routes mounted before currentUser in src/routes/index.js, src/docs/openapi.yaml describing 27 operations (accounts, users, game sessions, question sets and the Hub endpoints) with schemas, parameters, request examples and error responses, the Swagger page named after my own game, and the OpenAPI tests switched on. On feature/deploy: the live API address, the check badge, the docs link and the "Deploying to Render" guide in the README. Live API: https://bomb-defuse-hazeloseo.onrender.com/api/v1
+- Evidence: https://github.com/hazeloseo-ux/Bomb-Defuse-api/pull/9 · [link ng PR ng feature/deploy] · 4674277 · 03ee0bc · e51f6d2 · 532cf87 · ffc20ee
+- Problem I hit: [isang totoong problema, halimbawa sa Swagger UI, sa Authorize, o sa pag-deploy sa Render]
+- How I solved it: [ano ang sinubukan mo, ano ang gumana, saan mo nakita ang sagot]
+- Decision I made and why: [isang desisyon na ikaw ang gumawa at ang kapalit nito, halimbawa kung paano mo isinulat ang mga error response]
+- Changes to my design set: none
+- What I would explain to a classmate: [isang ideya mula sa Learn box ng M5, sa sarili mong salita, halimbawa kung bakit may components ang OpenAPI o kung bakit natutulog ang Render free plan]
+- AI use: I used an AI assistant to help write the first version of openapi.yaml from my routes, validators and services, and to explain Swagger UI. I tried every operation in Swagger UI myself and corrected what differed."
 ## M6 · The SE1 portfolio and the release
 
 ## M7 · The Test Report
