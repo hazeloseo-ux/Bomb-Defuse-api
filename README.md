@@ -1,10 +1,16 @@
 # Bomb-Defuse API
 
+[![CS 313 check](https://github.com/hazeloseo-ux/Bomb-Defuse-api/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/hazeloseo-ux/Bomb-Defuse-api/actions/workflows/check.yml)
+
 Backend API for **Bomb-Defuse**, a tournament game for the SorSU Bulan Campus library.
 CS 313 Software Engineering 1, A.Y. 2026-2027.
 
 - Developer: Hazel Ann Oseo (hazeloseo-ux), BSCS 3-1 
 - Group and game concept: Group 9, Bomb Defuse
+
+Live API: https://bomb-defuse-hazeloseo.onrender.com/api/v1
+
+API docs (Swagger UI): https://bomb-defuse-hazeloseo.onrender.com/api/v1/docs/
 
 This is my own build of my group's game concept. Every commit in this repository was made by me, with Git, on my own computer or in my own Codespace.
 
@@ -171,6 +177,26 @@ completed player gets a rank and the others get `rank: null`.
 | players | One seat per account per game: nickname, score, defuse_progress (0 to 5), mistakes (0 to 3) |
 | answers | Each submitted answer: choice_index, correct, points |
 | defuse_steps | The 5 wire-cutting steps of each player: step_number, description, completed |
+
+
+## Deploying to Render
+
+The API runs on Render's free plan. The file `render.yaml` at the root of this repository (a Blueprint) describes one web service and one PostgreSQL database.
+
+1. Push the repository to GitHub.
+2. On render.com, sign in with GitHub and choose New, then Blueprint. Pick this repository and the `main` branch.
+3. Render asks for four values, the ones marked `sync: false` in `render.yaml`: `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID` and `ADMIN_PASSWORD`. They are typed in the dashboard and are never written in this repository.
+4. Click Apply and watch the logs. The start command `npm run start:render` runs the migrations, creates the admin account and starts the server.
+5. Open `/api/v1/health`. It must answer `"database": "up"`.
+
+What to know about the free plan:
+
+- The service sleeps after 15 minutes without requests and takes about a minute to wake up.
+- The free database expires 30 days after it was created (about 1 January 2027).
+- There is no persistent disk, so uploaded cover pictures vanish when the service restarts.
+- Seeders do not run on the live API. Log in as the admin, then register a host and players.
+
+Documentation of every endpoint: open `/api/v1/docs/` on the live address above.
 
 ## Database scripts
 
