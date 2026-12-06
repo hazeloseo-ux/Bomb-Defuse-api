@@ -7,6 +7,7 @@ All notable changes, newest first.
 - Deployed the API and its database to Render and added the live address, the check badge and the Render guide to the README
 - Added the `docs:dictionary` and `docs:api` scripts and generated the data dictionary and the API reference
 - Wrote the technical specification, the user guide and the SE2 handoff
+- Added the six diagrams (use case, class, sequence, activity, ERD, architecture)
 
 ## 0.4.0 (Week 14): tests and deployment preparation
 - Added Jest unit tests for answering, login and register, frozen sets and ownership, and scoring
