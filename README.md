@@ -13,6 +13,20 @@ Live API: https://bomb-defuse-hazeloseo.onrender.com/api/v1
 API docs (Swagger UI): https://bomb-defuse-hazeloseo.onrender.com/api/v1/docs/
 
 This is my own build of my group's game concept. Every commit in this repository was made by me, with Git, on my own computer or in my own Codespace.
+## Documentation
+
+The SE1 portfolio lives in `docs/`, versioned with the code.
+
+| Document | What it holds |
+|---|---|
+| [Technical specification](docs/technical-spec.md) | Purpose, architecture, data, security, quality, deployment and the decisions with their reasons |
+| [Data dictionary](docs/data-dictionary.md) | Every table and column, generated from the database |
+| [API reference](docs/api-reference.md) | Every endpoint, generated from `src/docs/openapi.yaml` |
+| [User guide](docs/user-guide.md) | Steps for players, hosts, admins and the Library Game Hub |
+| [SE2 handoff](docs/se2-handoff.md) | What the frontend team needs: connection, screens and endpoints, limits and backlog |
+| [Changelog](CHANGELOG.md) | One entry per version, newest first |
+
+The six diagrams are in [`docs/diagrams/`](docs/diagrams/): use case, class, sequence, activity, ERD and architecture.
 
 ## Tech stack
 
